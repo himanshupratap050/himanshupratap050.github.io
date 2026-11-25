@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Himanshu Pratap | Portfolio</title>
+    <meta name="description" content="Portfolio of Himanshu Pratap: IT student, web developer and data science enthusiast. Projects, skills, achievements and blog.">
+    <meta property="og:title" content="Himanshu Pratap | Portfolio">
+    <meta property="og:description" content="IT student, web developer and data science enthusiast. See my projects, skills and achievements.">
+    <meta property="og:type" content="website">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🎯%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body>
+    <div class="social-sidebar">
+        <a id="linkGithub" href="https://github.com/himanshupratap050" target="_blank" aria-label="GitHub" rel="noopener noreferrer"><i class="fa-brands fa-github"></i></a>
+        <a id="linkLinkedin" href="https://www.linkedin.com/in/himanshupratap050" target="_blank" aria-label="LinkedIn" rel="noopener noreferrer"><i class="fa-brands fa-linkedin"></i></a>
+        <a id="linkResume" href="#contact" target="_blank" aria-label="Resume" rel="noopener noreferrer"><i class="fa-solid fa-file"></i></a>
+        <a id="linkWhatsapp" href="https://wa.me/919097757147" target="_blank" aria-label="WhatsApp" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i></a>
+    </div>
+
+    <!-- HEADER -->
+    <header>
+        <div class="header-content">
+            <div class="logo">🎯 <span id="logoName">Himanshu Pratap</span></div>
+            <nav>
+                <ul class="nav-links">
+                    <li><a href="#hero">Home</a></li>
+                    <li><a href="#skills">Skills</a></li>
+                    <li><a href="#achievements">Achievements</a></li>
+                    <li><a href="#projects">Projects</a></li>
+                    <li><a href="#contact">Contact</a></li>
+                </ul>
+            </nav>
+            <div class="theme-toggle">
+                <input type="checkbox" id="themeSwitch">
+                <label for="themeSwitch" class="toggle-label">
+                    <span class="icon sun">☀️</span>
+                    <span class="icon moon">🌙</span>
+                    <span class="ball"></span>
+                </label>
+            </div>
+        </div>
+    </header>
+
+    <!-- Tagline Ticker -->
+    <div class="tagline-ticker">
+        <div class="tagline-track">
+            Your <span class="highlight-vision">Vision</span> Deserves More Than a Notebook.
+            It Deserves <span class="highlight-code">Code</span>.
+            That's Why <span class="highlight-exist">I Exist</span>.
+            &nbsp;&nbsp;•&nbsp; Full-Stack Developer in progress
+            &nbsp;&nbsp;
+        </div>
+    </div>
+
+    <div class="wrapper">
+
+        <!-- HERO -->
+        <section class="hero" id="hero">
+            <div class="hero-content">
+                <div class="hero-text">
+                    <h1 id="heroName">Himanshu Pratap</h1>
+                    <p id="heroTitle">IT Student | Web Developer | Data Science Enthusiast</p>
+                    <p class="location" id="heroLocation">🎓 HNBGU (2028)</p>
+                    <p class="hero-description" id="heroDesc">Passionate about building beautiful web experiences and solving complex problems through code.</p>
+                </div>
+                <div class="hero-photo">
+                    <div class="photo-frame">
+                        <img id="heroPhoto" src="assets/image/photo.jpeg" alt="Himanshu Pratap profile photo" width="926" height="1199">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SKILLS (loaded from database) -->
+        <section class="skills-section" id="skills">
+            <h2 class="section-title">My Skills &amp; Expertise</h2>
+            <div class="skills-grid" id="skillsGrid"><p class="empty-note">Loading…</p></div>
+        </section>
+
+        <!-- ACHIEVEMENTS (loaded from database) -->
+        <section class="achievements-section" id="achievements">
+            <h2 class="section-title">My Achievements</h2>
+            <div class="achievements-grid" id="achievementsGrid"><p class="empty-note">Loading…</p></div>
+        </section>
+
+        <!-- PROJECTS (loaded from database) -->
+        <section class="projects-section" id="projects">
+            <h2 class="section-title">My Projects</h2>
+            <div class="projects-grid" id="projectsGrid"><p class="empty-note">Loading…</p></div>
+        </section>
+
+        <!-- CONTACT -->
+        <section class="contact-form-section" id="contact">
+            <h2 class="section-title">Get In Touch</h2>
+            <div class="form-container">
+                <form id="contactForm" novalidate>
+                    <div class="form-group">
+                        <label for="name">Your Name</label>
+                        <input type="text" id="name" name="name" maxlength="100" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Email Address</label>
+                        <input type="email" id="email" name="email" maxlength="200" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="subject">Subject</label>
+                        <input type="text" id="subject" name="subject" maxlength="100" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="message">Message</label>
+                        <textarea id="message" name="message" maxlength="2500" required></textarea>
+                    </div>
+                    <input type="text" name="_gotcha" class="honeypot" title="Leave this field empty" aria-hidden="true" tabindex="-1" autocomplete="off">
+                    <button type="submit" class="submit-btn">Send Message</button>
+                </form>
+                <div id="formStatus" class="form-success is-hidden" role="status"></div>
+            </div>
+        </section>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="footer-content">
+            <div class="footer-section">
+                <h3>About Me</h3>
+                <p id="footAbout">I’m a passionate IT student and developer who loves creating beautiful web experiences.</p>
+            </div>
+            <div class="footer-section">
+                <h3>Location</h3>
+                <p id="footLocation">📍 India</p>
+            </div>
+            <div class="footer-section">
+                <h3>Contact Info</h3>
+                <div class="contact-info">
+                    <a id="footPhone" href="tel:9097757147"><i class="fa-solid fa-phone"></i><span id="footPhoneText">9097757147</span></a>
+                    <a id="footEmail" href="mailto:himanshupratap2802@gmail.com"><i class="fa-solid fa-envelope"></i><span id="footEmailText">himanshupratap2802@gmail.com</span></a>
+                    <a id="footLinkedin" href="https://www.linkedin.com/in/himanshupratap050" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-linkedin"></i><span>LinkedIn</span></a>
+                    <a id="footGithub" href="https://github.com/himanshupratap050" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github"></i><span>GitHub</span></a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p class="footer-signature">
+                Made with <span class="heart">❤️</span> by
+                <span class="author" id="footName">Himanshu Pratap</span> ·
+                © <span id="year"></span> · Portfolio Website
+            </p>
+        </div>
+    </footer>
+
+    <script src="js/config.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>
