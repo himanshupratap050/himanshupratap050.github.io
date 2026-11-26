@@ -1,0 +1,25 @@
+.is-hidden{display:none!important}
+.admin-wrap{max-width:900px;margin:0 auto;padding:1.5rem 1rem 4rem}
+.admin-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.8rem;margin-bottom:1.2rem}
+.admin-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.admin-card{background:var(--card-light);border-radius:14px;padding:1.4rem;box-shadow:0 4px 18px rgba(0,0,0,.08);margin-bottom:1rem}
+body.dark .admin-card{background:var(--card-dark)}
+.admin-btn{display:inline-block;border:1px solid var(--primary);background:var(--primary);color:#fff;padding:.5rem 1rem;border-radius:8px;cursor:pointer;font-size:.95rem;text-decoration:none}
+.admin-btn:hover{background:var(--primary-dark)}
+.admin-btn:disabled{opacity:.6;cursor:wait}
+.admin-btn.ghost{background:transparent;color:inherit;border-color:rgba(128,128,128,.5)}
+.admin-btn.danger{background:#dc3545;border-color:#dc3545}
+.admin-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem}
+.admin-tabs button{padding:.5rem 1rem;border-radius:999px;border:1px solid rgba(128,128,128,.5);background:transparent;color:inherit;cursor:pointer}
+.admin-tabs button.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.row-item{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.7rem 0;border-bottom:1px solid rgba(128,128,128,.25)}
+.row-item .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.row-item .btns{display:flex;gap:.4rem}
+.badge{font-size:.7rem;padding:.1rem .5rem;border-radius:999px;border:1px solid currentColor;opacity:.75;margin-left:.4rem}
+.panel-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem}
+.form-group .check-row{display:flex;align-items:center;gap:.5rem}
+.form-group .check-row input{width:auto}
+.form-actions{display:flex;gap:.6rem;margin-top:1rem}
+.admin-toast{position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);background:#1e293b;color:#fff;padding:.7rem 1.2rem;border-radius:10px;z-index:99}
+.admin-toast.err{background:#dc3545}
+.hint{opacity:.7;font-size:.85rem}

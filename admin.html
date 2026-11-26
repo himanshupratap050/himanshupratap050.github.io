@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Admin | Himanshu Pratap</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+    <div class="admin-wrap">
+        <div class="admin-head">
+            <h1>Admin Dashboard</h1>
+            <div class="admin-actions">
+                <button id="themeBtn" class="admin-btn ghost" type="button" aria-label="Toggle theme">🌓</button>
+                <a href="index.html" class="admin-btn ghost">View site</a>
+                <button id="logoutBtn" class="admin-btn ghost is-hidden" type="button">Logout</button>
+            </div>
+        </div>
+
+        <div id="loginView" class="admin-card">
+            <h2>Login</h2>
+            <form id="loginForm">
+                <div class="form-group"><label for="aEmail">Email</label><input id="aEmail" type="email" autocomplete="username" required></div>
+                <div class="form-group"><label for="aPass">Password</label><input id="aPass" type="password" autocomplete="current-password" required></div>
+                <button class="admin-btn" type="submit" id="loginBtn">Login</button>
+            </form>
+            <div id="loginErr" class="form-error is-hidden" role="alert"></div>
+        </div>
+
+        <div id="appView" class="is-hidden">
+            <div id="tabs" class="admin-tabs"></div>
+            <div id="panel" class="admin-card"></div>
+        </div>
+        <div id="toast" class="admin-toast is-hidden" role="status"></div>
+    </div>
+    <script src="js/config.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+</html>
