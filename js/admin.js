@@ -24,6 +24,14 @@
                 ["icon", "Icon (one emoji)", "text"], ["sort_order", "Order", "number"], ["published", "Published", "bool"],
             ],
         },
+        timeline: {
+            label: "Timeline", titleCol: "title", order: "sort_order.asc,created_at.asc",
+            fields: [
+                ["when_label", "When (e.g. Nov 2026 or 2022 – 2023)", "text", true], ["title", "Title", "text", true],
+                ["org", "Place / organisation", "text"], ["description", "Description", "textarea"],
+                ["sort_order", "Order (1 = shown first / top)", "number"], ["published", "Published", "bool"],
+            ],
+        },
         achievements: {
             label: "Achievements", titleCol: "title", order: "sort_order.asc,created_at.asc",
             fields: [

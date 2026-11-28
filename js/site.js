@@ -1,0 +1,243 @@
+(() => {
+  "use strict";
+  const { SUPABASE_URL: BASE, SUPABASE_KEY: KEY } = window.PORTFOLIO_CONFIG;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finePointer = matchMedia("(pointer: fine)").matches;
+
+  /* ---------- data (public read-only REST) ---------- */
+  async function api(path, opts = {}) {
+    const res = await fetch(`${BASE}/rest/v1/${path}`, {
+      ...opts, headers: { apikey: KEY, "Content-Type": "application/json", ...(opts.headers || {}) },
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
+  }
+  const CACHE = "portfolio_cache_v1";
+  async function loadAll() {
+    try {
+      const [s, skills, achievements, projects, timeline] = await Promise.all([
+        api("site_settings?select=*&id=eq.1"),
+        api("skills?select=*&order=sort_order.asc,created_at.asc"),
+        api("achievements?select=*&order=sort_order.asc,created_at.asc"),
+        api("projects?select=*&order=featured.desc,sort_order.asc,created_at.desc"),
+        api("timeline?select=*&order=sort_order.asc,created_at.asc").catch(() => []), // site keeps working even before the table exists
+      ]);
+      const data = { settings: s[0] || {}, skills, achievements, projects, timeline };
+      try { localStorage.setItem(CACHE, JSON.stringify(data)); } catch (e) { /* ignore */ }
+      return data;
+    } catch (err) {
+      try { const c = localStorage.getItem(CACHE); if (c) return JSON.parse(c); } catch (e) { /* ignore */ }
+      return null;
+    }
+  }
+
+  /* ---------- helpers ---------- */
+  const setText = (id, v) => { const el = $(id); if (el && v) el.textContent = v; };
+  const setHref = (id, url) => { const el = $(id); if (!el) return; const u = safeUrl(url); u ? (el.href = u) : (el.style.display = "none"); };
+  const link = (url, label) => (safeUrl(url) ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}</a>` : "");
+  const fill = (id, items, render) => {
+    $(id).innerHTML = items && items.length ? items.map(render).join("") : '<p class="empty">Coming soon.</p>';
+  };
+
+  /* ---------- renderers ---------- */
+  const projectCard = (p) => {
+    const img = safeUrl(p.image_url);
+    const thumb = img ? `<img src="${esc(img)}" alt="${esc(p.title)} screenshot" loading="lazy">` : "🚀";
+    const chips = (p.tech || []).map((t) => `<span>${esc(t)}</span>`).join("");
+    return `<article class="card project rv tilt"><div class="thumb">${thumb}</div><div class="body">
+      <div class="label">Project${p.featured ? " · Featured" : ""}</div><h3>${esc(p.title)}</h3><p>${esc(p.description)}</p>
+      ${chips ? `<div class="chips">${chips}</div>` : ""}
+      <div class="plinks">${link(p.github_url, "View code ↗")}${link(p.live_url, "Live site ↗")}</div></div></article>`;
+  };
+  const skillCard = (s) =>
+    `<div class="card skill rv tilt"><div class="ico">${esc(s.icon || "💡")}</div><h3>${esc(s.title)}</h3><p>${esc(s.description)}</p></div>`;
+  const achCard = (a) =>
+    `<div class="card ach rv"><div class="ico">${esc(a.icon || "🏆")}</div><div><h3>${esc(a.title)}</h3><p>${esc(a.description)}</p>${link(a.link_url, "View proof ↗")}</div></div>`;
+
+  const tlItem = (t) =>
+    `<li class="tl-item rv"><span class="tl-dot"></span><div class="card tl-card"><div class="when">${esc(t.when_label)}</div><h3>${esc(t.title)}</h3>${t.org ? `<div class="org">${esc(t.org)}</div>` : ""}${t.description ? `<p>${esc(t.description)}</p>` : ""}</div></li>`;
+  function renderTimeline(items) {
+    if (!items || !items.length) {
+      $("journey").style.display = "none";
+      const a = document.querySelector('.links a[href="#journey"]'); if (a) a.style.display = "none";
+      return;
+    }
+    $("timelineList").innerHTML = items.map(tlItem).join("");
+    const wrap = $("tlWrap"); let busy = false;
+    const update = () => {
+      busy = false; const line = innerHeight * 0.55, r = wrap.getBoundingClientRect();
+      wrap.style.setProperty("--p", Math.min(Math.max((line - r.top) / r.height, 0), 1));
+      wrap.querySelectorAll(".tl-item").forEach((li) => li.classList.toggle("on", li.getBoundingClientRect().top < line));
+    };
+    addEventListener("scroll", () => { if (!busy) { busy = true; requestAnimationFrame(update); } }, { passive: true });
+    addEventListener("resize", update); update();
+  }
+
+  function splitName(name) {
+    const h = $("heroName"); h.setAttribute("aria-label", name); h.textContent = "";
+    let i = 0;
+    name.split(/\s+/).filter(Boolean).forEach((word, wi) => {
+      if (wi) h.appendChild(document.createTextNode(" "));
+      const w = document.createElement("span"); w.className = "w"; w.setAttribute("aria-hidden", "true");
+      [...word].forEach((ch) => { const s = document.createElement("span"); s.style.setProperty("--i", i++); s.textContent = ch; w.appendChild(s); });
+      h.appendChild(w);
+    });
+  }
+
+  let roles = [$("typed").textContent];
+  function renderSettings(s) {
+    if (!s || !Object.keys(s).length) return;
+    if (s.name) { setText("brandName", s.name.split(" ")[0]); setText("footName", s.name); setText("footBig", s.name); splitName(s.name); document.title = `${s.name} | Portfolio`; }
+    if (s.tagline) { const r = s.tagline.split("|").map((x) => x.trim()).filter(Boolean); if (r.length) roles = r; }
+    setText("heroDesc", s.hero_description); setText("aboutText", s.about || s.hero_description);
+    if (s.location) { setText("chipLoc", `📍 ${s.location}`); setText("footLocation", s.location); }
+    if (s.education) setText("chipEdu", `🎓 ${s.education}`);
+    if (safeUrl(s.photo_url)) $("heroPhoto").src = s.photo_url;
+    ["linkGithub"].forEach((id) => setHref(id, s.github_url));
+    setHref("linkLinkedin", s.linkedin_url);
+    setHref("navResume", s.resume_url); setHref("heroResume", s.resume_url);
+    const d = String(s.phone || "").replace(/\D/g, "");
+    if (d) { $("linkWhatsapp").href = `https://wa.me/${d.length === 10 ? "91" + d : d}`; $("footPhone").href = `tel:${d}`; setText("footPhoneText", s.phone); }
+    else { $("linkWhatsapp").style.display = "none"; $("footPhone").closest("li").style.display = "none"; }
+    if (s.email) { $("footEmail").href = `mailto:${s.email}`; setText("footEmailText", s.email); } else $("footEmail").closest("li").style.display = "none";
+  }
+
+  /* ---------- effects ---------- */
+  function typewriter() {
+    const el = $("typed"); if (reduced) { el.textContent = roles[0]; return; }
+    let ri = 0, ci = 0, del = false;
+    (function tick() {
+      const word = roles[ri % roles.length];
+      el.textContent = word.slice(0, ci);
+      let wait = del ? 35 : 70;
+      if (!del && ci === word.length) { del = true; wait = 1600; }
+      else if (del && ci === 0) { del = false; ri++; wait = 350; }
+      else ci += del ? -1 : 1;
+      setTimeout(tick, wait);
+    })();
+  }
+  function reveal() {
+    const els = document.querySelectorAll(".rv:not(.in)");
+    if (!("IntersectionObserver" in window)) { els.forEach((e) => e.classList.add("in")); return; }
+    const io = new IntersectionObserver((ents) => ents.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12 });
+    els.forEach((e) => io.observe(e));
+  }
+  function counters(data) {
+    const vals = { stProjects: data.projects.length, stSkills: data.skills.length, stAch: data.achievements.length };
+    Object.entries(vals).forEach(([id, n]) => {
+      const el = $(id); if (reduced || !("IntersectionObserver" in window)) { el.textContent = n; return; }
+      const io = new IntersectionObserver((ents) => {
+        if (!ents[0].isIntersecting) return; io.disconnect();
+        const t0 = performance.now(); (function step(t) { const p = Math.min((t - t0) / 900, 1); el.textContent = Math.round(n * p); if (p < 1) requestAnimationFrame(step); })(t0);
+      });
+      io.observe(el);
+    });
+  }
+  function tilt() {
+    if (!finePointer || reduced) return;
+    document.querySelectorAll(".tilt").forEach((c) => {
+      c.addEventListener("pointermove", (e) => {
+        const r = c.getBoundingClientRect();
+        c.style.setProperty("--ry", `${((e.clientX - r.left) / r.width - 0.5) * 7}deg`);
+        c.style.setProperty("--rx", `${(0.5 - (e.clientY - r.top) / r.height) * 7}deg`);
+      });
+      c.addEventListener("pointerleave", () => { c.style.setProperty("--rx", "0deg"); c.style.setProperty("--ry", "0deg"); });
+    });
+  }
+  function nav() {
+    const n = $("nav"), btn = $("menuBtn");
+    btn.addEventListener("click", () => { const o = n.classList.toggle("open"); btn.setAttribute("aria-expanded", o); });
+    $("links").addEventListener("click", () => { n.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); });
+    const links = [...document.querySelectorAll(".links a")];
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((ents) => ents.forEach((e) => { if (e.isIntersecting) links.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#${e.target.id}`)); }), { rootMargin: "-45% 0px -50% 0px" });
+      document.querySelectorAll("main section[id]").forEach((s) => io.observe(s));
+    }
+    const bar = $("progress");
+    addEventListener("scroll", () => { const h = document.documentElement; bar.style.width = `${(h.scrollTop / Math.max(h.scrollHeight - h.clientHeight, 1)) * 100}%`; }, { passive: true });
+    if (finePointer && !reduced) { let raf; addEventListener("pointermove", (e) => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const g = $("glow"); g.style.setProperty("--mx", `${e.clientX}px`); g.style.setProperty("--my", `${e.clientY}px`); }); }); }
+  }
+  let accent = "#34d399";
+  function theme() {
+    const root = document.documentElement, read = () => { accent = getComputedStyle(root).getPropertyValue("--accent").trim() || accent; };
+    read();
+    $("themeBtn").addEventListener("click", () => {
+      const t = root.getAttribute("data-theme") === "light" ? "dark" : "light";
+      root.setAttribute("data-theme", t); try { localStorage.setItem("theme", t); } catch (e) { /* ignore */ }
+      read();
+    });
+  }
+  function particles() {
+    if (reduced) return;
+    const c = $("bg"), x = c.getContext("2d"); let w, h, pts = [];
+    const resize = () => {
+      w = c.width = innerWidth; h = c.height = innerHeight;
+      pts = Array.from({ length: innerWidth < 700 ? 26 : 56 }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35 }));
+    };
+    resize(); addEventListener("resize", resize);
+    (function frame() {
+      if (!document.hidden) {
+        x.clearRect(0, 0, w, h); x.fillStyle = x.strokeStyle = accent;
+        pts.forEach((p, i) => {
+          p.x += p.vx; p.y += p.vy; if (p.x < 0 || p.x > w) p.vx *= -1; if (p.y < 0 || p.y > h) p.vy *= -1;
+          x.globalAlpha = 0.5; x.beginPath(); x.arc(p.x, p.y, 1.6, 0, 6.283); x.fill();
+          for (let j = i + 1; j < pts.length; j++) {
+            const q = pts[j], d = Math.hypot(p.x - q.x, p.y - q.y);
+            if (d < 130) { x.globalAlpha = (1 - d / 130) * 0.28; x.beginPath(); x.moveTo(p.x, p.y); x.lineTo(q.x, q.y); x.stroke(); }
+          }
+        });
+      }
+      requestAnimationFrame(frame);
+    })();
+  }
+
+  /* ---------- contact form -> messages table ---------- */
+  function form() {
+    const f = $("contactForm"), box = $("formStatus");
+    const say = (t, ok) => { box.hidden = false; box.textContent = t; box.className = "note " + (ok ? "ok" : "err"); };
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const d = new FormData(f);
+      if (d.get("_gotcha")) { say("✅ Message sent. Thank you!", true); return; }
+      const name = String(d.get("name") || "").trim(), email = String(d.get("email") || "").trim();
+      const subject = String(d.get("subject") || "").trim(), msg = String(d.get("message") || "").trim();
+      if (!name || !/^\S+@\S+\.\S+$/.test(email) || !subject || !msg) { say("Please fill all fields with a valid email.", false); return; }
+      let last = 0; try { last = Number(localStorage.getItem("lastSent") || 0); } catch (er) { /* ignore */ }
+      if (Date.now() - last < 30000) { say("Please wait a few seconds before sending another message.", false); return; }
+      const btn = $("sendBtn"); btn.disabled = true;
+      try {
+        await api("messages", {
+          method: "POST", headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({ name, email, message: `Subject: ${subject}\n\n${msg}`.slice(0, 3000) })
+        });
+        try { localStorage.setItem("lastSent", String(Date.now())); } catch (er) { /* ignore */ }
+        f.reset(); say("✅ Message sent. Thank you!", true);
+      } catch (er) { say("Sorry, the message could not be sent. Please try again or email me directly.", false); }
+      finally { btn.disabled = false; }
+    });
+  }
+
+  /* ---------- boot ---------- */
+  document.addEventListener("DOMContentLoaded", async () => {
+    $("year").textContent = new Date().getFullYear();
+    theme(); nav(); form(); particles();
+    splitName($("heroName").textContent.trim());
+    const data = await loadAll();
+    if (!data) {
+      ["projectsGrid", "skillsGrid", "achievementsGrid"].forEach((id) => { $(id).innerHTML = '<p class="empty">Content could not be loaded right now. Please refresh in a moment.</p>'; });
+    } else {
+      renderSettings(data.settings);
+      fill("projectsGrid", data.projects, projectCard);
+      fill("skillsGrid", data.skills, skillCard);
+      fill("achievementsGrid", data.achievements, achCard);
+      renderTimeline(data.timeline || []);
+      counters(data);
+    }
+    typewriter(); reveal(); tilt();
+  });
+})();
