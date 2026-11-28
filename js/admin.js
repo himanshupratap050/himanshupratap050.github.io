@@ -12,7 +12,8 @@
             fields: [
                 ["title", "Title", "text", true], ["description", "Description", "textarea"],
                 ["tech", "Tech stack (comma separated)", "tags"], ["github_url", "GitHub URL", "url"],
-                ["live_url", "Live demo URL", "url"], ["image_url", "Image URL (upload comes in a later step)", "url"],
+                ["live_url", "Live demo URL", "url"], ["video_url", "Demo video link (YouTube, optional)", "url"],
+                ["image_url", "Cover image URL (a screenshot of the project)", "url"],
                 ["sort_order", "Order (smaller number shows first)", "number"],
                 ["featured", "Featured (shown first on the site)", "bool"], ["published", "Published (visible on the site)", "bool"],
             ],
@@ -20,16 +21,10 @@
         skills: {
             label: "Skills", titleCol: "title", order: "sort_order.asc,created_at.asc",
             fields: [
-                ["title", "Title", "text", true], ["description", "Description", "textarea"],
-                ["icon", "Icon (one emoji)", "text"], ["sort_order", "Order", "number"], ["published", "Published", "bool"],
-            ],
-        },
-        timeline: {
-            label: "Timeline", titleCol: "title", order: "sort_order.asc,created_at.asc",
-            fields: [
-                ["when_label", "When (e.g. Nov 2026 or 2022 – 2023)", "text", true], ["title", "Title", "text", true],
-                ["org", "Place / organisation", "text"], ["description", "Description", "textarea"],
-                ["sort_order", "Order (1 = shown first / top)", "number"], ["published", "Published", "bool"],
+                ["title", "Technology name (its logo appears automatically)", "text", true],
+                ["category", "Category", "select", false, ["Languages", "Frontend", "Backend", "Database", "Tools & Platforms", "Other"]],
+                ["logo_url", "Custom logo URL (only if the automatic logo is wrong or missing)", "url"],
+                ["sort_order", "Order", "number"], ["published", "Published", "bool"],
             ],
         },
         achievements: {
@@ -90,8 +85,9 @@
         const t = $("toast"); t.textContent = msg; t.className = "admin-toast" + (isErr ? " err" : "");
         clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add("is-hidden"), 3500);
     }
-    function fieldHtml([col, label, type], val) {
+    function fieldHtml([col, label, type, , opts], val) {
         const id = `f_${col}`;
+        if (type === "select") return `<div class="form-group"><label for="${id}">${esc(label)}</label><select id="${id}">${opts.map((o) => `<option ${o === val ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`;
         if (type === "bool") return `<div class="form-group"><label class="check-row"><input type="checkbox" id="${id}" ${val ? "checked" : ""}> ${esc(label)}</label></div>`;
         if (type === "textarea") return `<div class="form-group"><label for="${id}">${esc(label)}</label><textarea id="${id}" rows="4">${esc(val)}</textarea></div>`;
         const v = type === "tags" ? (val || []).join(", ") : val;
@@ -100,6 +96,7 @@
     function readField([col, label, type, req]) {
         const el = $(`f_${col}`);
         if (type === "bool") return el.checked;
+        if (type === "select") return el.value;
         if (type === "number") return Number(el.value) || 0;
         if (type === "tags") return el.value.split(",").map((x) => x.trim()).filter(Boolean);
         const v = el.value.trim();
@@ -143,10 +140,21 @@
 
     function showForm(row) {
         const cfg = TABLES[current];
-        const defaults = { published: true, sort_order: 0 };
+        const defaults = { published: true, sort_order: 0, category: "Other" };
         panel().innerHTML = `<h2>${row ? "Edit" : "Add"} ${esc(cfg.label.replace(/s$/, ""))}</h2><form id="itemForm">${cfg.fields.map((f) => fieldHtml(f, row ? row[f[0]] : defaults[f[0]])).join("")}
       <div class="form-actions"><button class="admin-btn" type="submit">Save</button><button class="admin-btn ghost" type="button" id="cancelBtn">Cancel</button></div></form>`;
         $("cancelBtn").addEventListener("click", showList);
+        if (current === "skills" && window.TechLogo) {
+            const inp = $("f_title"), custom = $("f_logo_url"), box = document.createElement("div"); box.className = "logo-prev"; inp.parentElement.appendChild(box);
+            let t; const show = () => {
+                clearTimeout(t); t = setTimeout(() => {
+                    box.textContent = ""; const v = inp.value.trim(); if (!v) return;
+                    const img = document.createElement("img"); img.alt = ""; box.appendChild(img);
+                    TechLogo.attach(img, v, custom.value.trim(), () => { box.textContent = "No logo found. The first letter will be shown. You can paste a custom logo URL below."; });
+                }, 250);
+            };
+            inp.addEventListener("input", show); custom.addEventListener("input", show); show();
+        }
         $("itemForm").addEventListener("submit", (e) => {
             e.preventDefault();
             guarded(e.submitter || e.target.querySelector("button[type=submit]"), async () => {

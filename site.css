@@ -484,7 +484,7 @@ html:not(.js) .rv {
 }
 
 .project .thumb {
-    height: 170px;
+    aspect-ratio: 16/9;
     display: grid;
     place-items: center;
     font-size: 3rem;
@@ -534,6 +534,9 @@ html:not(.js) .rv {
 }
 
 .chips span {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
     padding: .2rem .7rem;
     border-radius: 999px;
     border: 1px solid var(--border);
@@ -925,6 +928,168 @@ html:not(.js) .rv {
     .tl-item:nth-child(even) .tl-dot {
         left: 3px;
         right: auto
+    }
+}
+
+/* tech stack tiles (logo + name), project cover, video modal */
+.skills-wrap {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 18px;
+    align-items: start
+}
+
+.cat {
+    padding: 1.3rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface)
+}
+
+.cat h3 {
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: .78rem;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: .8rem
+}
+
+.tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 10px
+}
+
+.tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .6rem;
+    padding: 1.1rem .5rem;
+    text-align: center;
+    font-size: .85rem;
+    font-weight: 500;
+    transition: transform .25s, border-color .25s, box-shadow .25s
+}
+
+.cat .tile {
+    background: transparent;
+    border-color: transparent;
+    padding: .8rem .3rem;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none
+}
+
+.tile:hover {
+    transform: translateY(-4px);
+    background: var(--surface2) !important;
+    box-shadow: 0 14px 30px -16px var(--accent)
+}
+
+.plate,
+.cp {
+    background: #fff;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(0, 0, 0, .08)
+}
+
+.plate {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px
+}
+
+.plate img {
+    width: 30px;
+    height: 30px;
+    object-fit: contain
+}
+
+.plate b {
+    font-size: 1.2rem;
+    color: #04130c
+}
+
+.cp {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px
+}
+
+.cp img {
+    width: 14px;
+    height: 14px;
+    object-fit: contain
+}
+
+.project .thumb b {
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 3.2rem;
+    background: var(--grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent
+}
+
+.vbtn {
+    background: none;
+    border: 0;
+    color: var(--accent);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0
+}
+
+.vbtn:hover {
+    text-decoration: underline
+}
+
+.vmodal {
+    border: 0;
+    background: #000;
+    border-radius: 16px;
+    padding: 0;
+    width: min(900px, 94vw);
+    overflow: visible;
+    margin: auto
+}
+
+.vmodal::backdrop {
+    background: rgba(0, 0, 0, .78)
+}
+
+.vframe {
+    aspect-ratio: 16/9
+}
+
+.vframe iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 16px
+}
+
+.vclose {
+    position: absolute;
+    right: -6px;
+    top: -44px;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 0;
+    background: #fff;
+    color: #000;
+    font-size: 1rem;
+    cursor: pointer
+}
+
+@media (max-width:420px) {
+    .tiles {
+        grid-template-columns: repeat(auto-fill, minmax(90px, 1fr))
     }
 }
 

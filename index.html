@@ -37,9 +37,8 @@
   <header class="nav" id="nav">
     <a class="brand" href="#top"><span class="dot"></span><span id="brandName">Himanshu</span></a>
     <nav class="links" id="links" aria-label="Main">
-      <a href="#about">About</a><a href="#projects">Projects</a><a href="#skills">Skills</a><a
-        href="#journey">Journey</a>
-      <a href="#achievements">Achievements</a><a href="#contact">Contact</a>
+      <a href="#about">About</a><a href="#skills">Skills</a><a href="#projects">Projects</a>
+      <a href="#achievements">Achievements</a><a href="#journey">Journey</a><a href="#contact">Contact</a>
     </nav>
     <div class="nav-actions">
       <a id="navResume" class="btn sm" href="#contact" target="_blank" rel="noopener noreferrer">Resume</a>
@@ -93,6 +92,15 @@
       </div>
     </section>
 
+    <section class="sec" id="skills">
+      <div class="head rv"><span class="tag">Toolbox</span>
+        <h2>Tech <span class="grad">stack</span></h2>
+      </div>
+      <div class="skills-wrap" id="skillsGrid">
+        <p class="empty">Loading…</p>
+      </div>
+    </section>
+
     <section class="sec" id="projects">
       <div class="head rv"><span class="tag">Selected work</span>
         <h2>Things I’ve <span class="grad">built</span></h2>
@@ -102,11 +110,11 @@
       </div>
     </section>
 
-    <section class="sec" id="skills">
-      <div class="head rv"><span class="tag">Toolbox</span>
-        <h2>Skills &amp; <span class="grad">expertise</span></h2>
+    <section class="sec" id="achievements">
+      <div class="head rv"><span class="tag">Milestones</span>
+        <h2>Achievements</h2>
       </div>
-      <div class="grid g3" id="skillsGrid">
+      <div class="grid g2" id="achievementsGrid">
         <p class="empty">Loading…</p>
       </div>
     </section>
@@ -118,15 +126,6 @@
       <div class="tl-wrap" id="tlWrap">
         <div class="tl-fill"></div>
         <ol class="tl" id="timelineList"></ol>
-      </div>
-    </section>
-
-    <section class="sec" id="achievements">
-      <div class="head rv"><span class="tag">Milestones</span>
-        <h2>Achievements</h2>
-      </div>
-      <div class="grid g2" id="achievementsGrid">
-        <p class="empty">Loading…</p>
       </div>
     </section>
 
@@ -156,6 +155,7 @@
         </form>
       </div>
     </section>
+
   </main>
 
   <footer class="foot">
@@ -163,7 +163,15 @@
     <p>© <span id="year"></span> <span id="footName">Himanshu Pratap</span> · Built with ❤️ and Supabase</p>
   </footer>
 
+  <dialog id="vModal" class="vmodal" aria-label="Project demo video">
+    <button class="vclose" id="vClose" type="button" aria-label="Close video">✕</button>
+    <div class="vframe"><iframe id="vFrame" title="Project demo video"
+        allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen
+        referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+  </dialog>
+
   <script src="js/config.js"></script>
+  <script src="js/logos.js"></script>
   <script src="js/site.js"></script>
 </body>
 

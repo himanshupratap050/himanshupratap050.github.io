@@ -45,17 +45,63 @@
   };
 
   /* ---------- renderers ---------- */
+  /* logos: devicon -> simple-icons -> first letter (see logos.js) */
+  const logoImg = (name, manual) => `<img data-logo="${esc(name)}" data-manual="${esc(manual || "")}" alt="" loading="lazy">`;
+  function hydrate(root) {
+    root.querySelectorAll("img[data-logo]").forEach((img) => {
+      const name = img.dataset.logo, manual = img.dataset.manual;
+      img.removeAttribute("data-logo");
+      if (!window.TechLogo) { img.remove(); return; }
+      TechLogo.attach(img, name, manual, () => {
+        if (img.closest(".plate")) { const b = document.createElement("b"); b.textContent = name.charAt(0).toUpperCase(); img.replaceWith(b); }
+        else (img.closest(".cp") || img).remove();
+      });
+    });
+  }
+  const CATS = ["Languages", "Frontend", "Backend", "Database", "Tools & Platforms", "Other"];
+  function renderSkills(items) {
+    const box = $("skillsGrid");
+    if (!items || !items.length) { box.innerHTML = '<p class="empty">Coming soon.</p>'; return; }
+    const groups = {}; items.forEach((s) => { const c = CATS.includes(s.category) ? s.category : "Other"; (groups[c] = groups[c] || []).push(s); });
+    box.innerHTML = CATS.filter((c) => groups[c]).map((c) =>
+      `<div class="cat rv"><h3>${esc(c)}</h3><div class="tiles">${groups[c].map((s) =>
+        `<div class="card tile"><span class="plate">${logoImg(s.title, s.logo_url)}</span><span>${esc(s.title)}</span></div>`).join("")}</div></div>`).join("");
+    hydrate(box);
+  }
+  function embedUrl(u) {
+    try {
+      const x = new URL(u), h = x.hostname.replace(/^www\./, ""); let id = "";
+      if (h === "youtu.be") id = x.pathname.slice(1);
+      else if (h.endsWith("youtube.com")) id = x.searchParams.get("v") || ((x.pathname.match(/\/(?:shorts|embed|live)\/([\w-]{6,15})/) || [])[1] || "");
+      if (/^[\w-]{6,15}$/.test(id)) return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`;
+      if (h === "vimeo.com") { const m = x.pathname.match(/\/(\d+)/); if (m) return `https://player.vimeo.com/video/${m[1]}?autoplay=1`; }
+    } catch (e) { /* ignore */ }
+    return "";
+  }
+  const initials = (t) => String(t || "?").trim().split(/\s+/).slice(0, 2).map((w) => w.charAt(0).toUpperCase()).join("");
   const projectCard = (p) => {
     const img = safeUrl(p.image_url);
-    const thumb = img ? `<img src="${esc(img)}" alt="${esc(p.title)} screenshot" loading="lazy">` : "🚀";
-    const chips = (p.tech || []).map((t) => `<span>${esc(t)}</span>`).join("");
+    const thumb = img ? `<img src="${esc(img)}" alt="${esc(p.title)} screenshot" loading="lazy">` : `<b>${esc(initials(p.title))}</b>`;
+    const chips = (p.tech || []).map((t) => `<span><i class="cp">${logoImg(t)}</i>${esc(t)}</span>`).join("");
+    const vid = safeUrl(p.video_url);
+    const video = vid ? (embedUrl(vid) ? `<button class="vbtn" type="button" data-video="${esc(vid)}">▶ Demo video</button>` : link(vid, "▶ Demo video ↗")) : "";
     return `<article class="card project rv tilt"><div class="thumb">${thumb}</div><div class="body">
       <div class="label">Project${p.featured ? " · Featured" : ""}</div><h3>${esc(p.title)}</h3><p>${esc(p.description)}</p>
       ${chips ? `<div class="chips">${chips}</div>` : ""}
-      <div class="plinks">${link(p.github_url, "View code ↗")}${link(p.live_url, "Live site ↗")}</div></div></article>`;
+      <div class="plinks">${link(p.github_url, "View code ↗")}${link(p.live_url, "Live site ↗")}${video}</div></div></article>`;
   };
-  const skillCard = (s) =>
-    `<div class="card skill rv tilt"><div class="ico">${esc(s.icon || "💡")}</div><h3>${esc(s.title)}</h3><p>${esc(s.description)}</p></div>`;
+  function videoModal() {
+    const dlg = $("vModal"), frame = $("vFrame");
+    const close = () => { frame.src = "about:blank"; if (dlg.open) dlg.close(); };
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-video]"); if (!b) return;
+      const u = embedUrl(b.dataset.video); if (!u) return;
+      frame.src = u; dlg.showModal();
+    });
+    $("vClose").addEventListener("click", close);
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) close(); });
+    dlg.addEventListener("close", () => { frame.src = "about:blank"; });
+  }
   const achCard = (a) =>
     `<div class="card ach rv"><div class="ico">${esc(a.icon || "🏆")}</div><div><h3>${esc(a.title)}</h3><p>${esc(a.description)}</p>${link(a.link_url, "View proof ↗")}</div></div>`;
 
@@ -225,15 +271,15 @@
   /* ---------- boot ---------- */
   document.addEventListener("DOMContentLoaded", async () => {
     $("year").textContent = new Date().getFullYear();
-    theme(); nav(); form(); particles();
+    theme(); nav(); form(); particles(); videoModal();
     splitName($("heroName").textContent.trim());
     const data = await loadAll();
     if (!data) {
       ["projectsGrid", "skillsGrid", "achievementsGrid"].forEach((id) => { $(id).innerHTML = '<p class="empty">Content could not be loaded right now. Please refresh in a moment.</p>'; });
     } else {
       renderSettings(data.settings);
-      fill("projectsGrid", data.projects, projectCard);
-      fill("skillsGrid", data.skills, skillCard);
+      fill("projectsGrid", data.projects, projectCard); hydrate($("projectsGrid"));
+      renderSkills(data.skills);
       fill("achievementsGrid", data.achievements, achCard);
       renderTimeline(data.timeline || []);
       counters(data);

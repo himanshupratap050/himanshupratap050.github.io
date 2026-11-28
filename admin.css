@@ -210,3 +210,31 @@ body.dark .admin-card {
         gap: .6rem
     }
 }
+
+.form-group select {
+    width: 100%;
+    padding: .85rem 1rem;
+    border-radius: 12px;
+    border: 1px solid rgba(128, 128, 128, .4);
+    background: #fff;
+    color: #333;
+    font: inherit
+}
+
+.logo-prev {
+    margin-top: .5rem;
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    font-size: .85rem;
+    opacity: .85
+}
+
+.logo-prev img {
+    width: 38px;
+    height: 38px;
+    background: #fff;
+    border-radius: 8px;
+    padding: 5px;
+    border: 1px solid rgba(0, 0, 0, .1)
+}
