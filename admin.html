@@ -1,36 +1,44 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#090d0c">
     <title>Admin | Himanshu Pratap</title>
-    <link rel="stylesheet" href="style.css">
+    <script>
+        try { var t = localStorage.getItem("theme"); document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "dark"); } catch (e) { }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
     <link rel="stylesheet" href="admin.css">
 </head>
 
 <body>
     <div class="admin-wrap">
         <div class="admin-head">
-            <h1>Admin Dashboard</h1>
+            <div class="brand"><span class="dot"></span><span>Himu <span class="grad">Admin</span></span></div>
             <div class="admin-actions">
-                <button id="themeBtn" class="admin-btn ghost" type="button" aria-label="Toggle theme">🌓</button>
-                <a href="index.html" class="admin-btn ghost">View site</a>
+                <button id="themeBtn" class="admin-btn ghost" type="button"
+                    aria-label="Toggle light/dark theme">🌓</button>
+                <a href="index.html" class="admin-btn ghost">View site ↗</a>
                 <button id="logoutBtn" class="admin-btn ghost is-hidden" type="button">Logout</button>
             </div>
         </div>
 
         <div id="loginView" class="admin-card login-card">
             <div class="login-emoji">🔐</div>
-            <h2>Admin Login</h2>
+            <h2>Welcome back</h2>
             <p class="login-sub">Sign in to manage your portfolio</p>
             <form id="loginForm">
                 <div class="form-group"><label for="aEmail">Email</label><input id="aEmail" type="email"
                         autocomplete="username" required></div>
                 <div class="form-group"><label for="aPass">Password</label><input id="aPass" type="password"
                         autocomplete="current-password" required></div>
-                <button class="admin-btn" type="submit" id="loginBtn">Login</button>
+                <button class="admin-btn primary" type="submit" id="loginBtn">Login</button>
             </form>
             <div id="loginErr" class="form-error is-hidden" role="alert"></div>
         </div>

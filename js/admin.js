@@ -281,10 +281,10 @@
     }
 
     document.addEventListener("DOMContentLoaded", async () => {
-        try { if (localStorage.getItem("theme") === "dark") document.body.classList.add("dark"); } catch (e) { /* ignore */ }
         $("themeBtn").addEventListener("click", () => {
-            const dark = document.body.classList.toggle("dark");
-            try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch (e) { /* ignore */ }
+            const r = document.documentElement, t = r.getAttribute("data-theme") === "light" ? "dark" : "light";
+            r.setAttribute("data-theme", t);
+            try { localStorage.setItem("theme", t); } catch (e) { /* ignore */ }
         });
         $("logoutBtn").addEventListener("click", logout);
         $("loginForm").addEventListener("submit", (e) => {
