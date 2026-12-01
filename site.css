@@ -1093,6 +1093,19 @@ html:not(.js) .rv {
     }
 }
 
+.tl-item.extra {
+    display: none
+}
+
+.tl-wrap.open .tl-item.extra {
+    display: block
+}
+
+.tl-more {
+    text-align: center;
+    margin-top: 1.4rem
+}
+
 @media (prefers-reduced-motion:reduce) {
 
     *,

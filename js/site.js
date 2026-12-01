@@ -105,21 +105,32 @@
   const achCard = (a) =>
     `<div class="card ach rv"><div class="ico">${esc(a.icon || "🏆")}</div><div><h3>${esc(a.title)}</h3><p>${esc(a.description)}</p>${link(a.link_url, "View proof ↗")}</div></div>`;
 
-  const tlItem = (t) =>
-    `<li class="tl-item rv"><span class="tl-dot"></span><div class="card tl-card"><div class="when">${esc(t.when_label)}</div><h3>${esc(t.title)}</h3>${t.org ? `<div class="org">${esc(t.org)}</div>` : ""}${t.description ? `<p>${esc(t.description)}</p>` : ""}</div></li>`;
+  const TL_LIMIT = 3;
+  const tlItem = (t, i) =>
+    `<li class="tl-item rv${i >= TL_LIMIT ? " extra" : ""}"><span class="tl-dot"></span><div class="card tl-card"><div class="when">${esc(t.when_label)}</div><h3>${esc(t.title)}</h3>${t.org ? `<div class="org">${esc(t.org)}</div>` : ""}${t.description ? `<p>${esc(t.description)}</p>` : ""}</div></li>`;
   function renderTimeline(items) {
     if (!items || !items.length) {
       $("journey").style.display = "none";
       const a = document.querySelector('.links a[href="#journey"]'); if (a) a.style.display = "none";
       return;
     }
-    $("timelineList").innerHTML = items.map(tlItem).join("");
+    $("timelineList").innerHTML = items.map((t, i) => tlItem(t, i)).join("");
     const wrap = $("tlWrap"); let busy = false;
     const update = () => {
       busy = false; const line = innerHeight * 0.55, r = wrap.getBoundingClientRect();
       wrap.style.setProperty("--p", Math.min(Math.max((line - r.top) / r.height, 0), 1));
       wrap.querySelectorAll(".tl-item").forEach((li) => li.classList.toggle("on", li.getBoundingClientRect().top < line));
     };
+    if (items.length > TL_LIMIT) {
+      const more = $("tlMore"), tbtn = $("tlToggle");
+      const label = () => { tbtn.textContent = wrap.classList.contains("open") ? "Show less" : `Show more (${items.length - TL_LIMIT})`; };
+      more.hidden = false; label();
+      tbtn.addEventListener("click", () => {
+        const open = wrap.classList.toggle("open"); label();
+        if (!open) $("journey").scrollIntoView({ behavior: "smooth" });
+        update();
+      });
+    }
     addEventListener("scroll", () => { if (!busy) { busy = true; requestAnimationFrame(update); } }, { passive: true });
     addEventListener("resize", update); update();
   }

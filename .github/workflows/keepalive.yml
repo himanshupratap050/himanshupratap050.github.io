@@ -1,0 +1,33 @@
+name: Keep Supabase awake
+
+# Supabase free projects pause after about a week of no activity.
+# This job reads one row twice a week, so the database never sleeps.
+on:
+  schedule:
+    - cron: "17 3 * * 1,4"   # Monday and Thursday, 03:17 UTC
+  workflow_dispatch:          # lets you run it by hand from the Actions tab
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase (reads one row)
+        env:
+          SUPABASE_URL: https://ovzhoumesbrfysasdqtb.supabase.co
+          SUPABASE_KEY: sb_publishable_6Djd6-ZfKugQwDsZAtveZQ_t6jjrDp5   # public key, safe to keep here
+        run: |
+          code=$(curl -s -o /tmp/out.json -w "%{http_code}" \
+            "$SUPABASE_URL/rest/v1/site_settings?select=id&limit=1" \
+            -H "apikey: $SUPABASE_KEY")
+          echo "HTTP $code"; cat /tmp/out.json; echo
+          # a non-200 fails the job, so GitHub emails you when something is wrong
+          [ "$code" = "200" ]
+
+      - name: Keep this schedule enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keepalive.yml/enable" || true

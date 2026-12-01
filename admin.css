@@ -238,3 +238,37 @@ body.dark .admin-card {
     padding: 5px;
     border: 1px solid rgba(0, 0, 0, .1)
 }
+
+.up-row {
+    display: flex;
+    gap: .5rem;
+    align-items: stretch
+}
+
+.up-row input[type=text] {
+    flex: 1;
+    min-width: 0
+}
+
+.upl {
+    cursor: pointer;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center
+}
+
+.row-item.msg {
+    align-items: flex-start
+}
+
+.msgtext {
+    white-space: pre-wrap;
+    margin-top: .4rem;
+    opacity: .9;
+    word-break: break-word
+}
+
+.unread {
+    border-left: 3px solid var(--primary);
+    padding-left: .7rem
+}

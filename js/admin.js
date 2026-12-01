@@ -27,6 +27,14 @@
                 ["sort_order", "Order", "number"], ["published", "Published", "bool"],
             ],
         },
+        timeline: {
+            label: "Timeline", titleCol: "title", order: "sort_order.asc,created_at.asc",
+            fields: [
+                ["when_label", "When (e.g. Nov 2026 or 2022 – 2023)", "text", true], ["title", "Title", "text", true],
+                ["org", "Place / organisation", "text"], ["description", "Description", "textarea"],
+                ["sort_order", "Order (1 = top = your latest / current, then 2, 3 ...)", "number"], ["published", "Published", "bool"],
+            ],
+        },
         achievements: {
             label: "Achievements", titleCol: "title", order: "sort_order.asc,created_at.asc",
             fields: [
@@ -53,7 +61,7 @@
             access_token: s.access_token, refresh_token: s.refresh_token,
             expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600),
         } : null;
-        try { s ? localStorage.setItem(SKEY, JSON.stringify(session)) : localStorage.removeItem(SKEY); } catch (e) { /* ignore */ }
+        try { s ? sessionStorage.setItem(SKEY, JSON.stringify(session)) : sessionStorage.removeItem(SKEY); } catch (e) { /* ignore */ }
     };
     async function auth(path, body) {
         const r = await fetch(`${BASE}/auth/v1/${path}`, {
@@ -85,13 +93,55 @@
         const t = $("toast"); t.textContent = msg; t.className = "admin-toast" + (isErr ? " err" : "");
         clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add("is-hidden"), 3500);
     }
+    /* ---------- file upload to the public "media" bucket ---------- */
+    const UPLOADS = {
+        image_url: { folder: "projects", accept: "image/jpeg,image/png,image/webp" },
+        photo_url: { folder: "profile", accept: "image/jpeg,image/png,image/webp" },
+        logo_url: { folder: "logos", accept: "image/svg+xml,image/png,image/webp,image/jpeg" },
+        resume_url: { folder: "resume", accept: "application/pdf" },
+    };
+    async function shrink(file) { // big photos -> max 1600px WebP (saves free storage and bandwidth)
+        if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+        const bmp = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+        const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+        c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+        const blob = await new Promise((r) => c.toBlob(r, "image/webp", 0.86));
+        return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.\w+$/, "") + ".webp", { type: "image/webp" }) : file;
+    }
+    async function upload(file, folder) {
+        if (file.size > 12 * 1024 * 1024) throw new Error("File is too big (max 5 MB after compression).");
+        file = await shrink(file);
+        if (file.size > 5 * 1024 * 1024) throw new Error("File is bigger than 5 MB. Please use a smaller file.");
+        const path = `${folder}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+        const res = await fetch(`${BASE}/storage/v1/object/media/${path}`, {
+            method: "POST", body: file,
+            headers: { apikey: KEY, Authorization: `Bearer ${await token()}`, "Content-Type": file.type, "x-upsert": "true" },
+        });
+        if (!res.ok) { let m = await res.text(); try { m = JSON.parse(m).message || m; } catch (e) { /* ignore */ } throw new Error(m); }
+        return `${BASE}/storage/v1/object/public/media/${path}`;
+    }
+    function bindUploads() {
+        panel().querySelectorAll("input[data-up]").forEach((inp) => inp.addEventListener("change", async () => {
+            const f = inp.files[0]; if (!f) return;
+            const label = inp.closest("label"); label.firstChild.textContent = "Uploading…";
+            try {
+                const url = await upload(f, UPLOADS[inp.dataset.up].folder);
+                const target = $(`f_${inp.dataset.up}`); target.value = url; target.dispatchEvent(new Event("input"));
+                toast("Uploaded ✓ (now press Save)");
+            } catch (e) { toast(e.message, true); }
+            label.firstChild.textContent = "⬆ Upload"; inp.value = "";
+        }));
+    }
+
     function fieldHtml([col, label, type, , opts], val) {
         const id = `f_${col}`;
         if (type === "select") return `<div class="form-group"><label for="${id}">${esc(label)}</label><select id="${id}">${opts.map((o) => `<option ${o === val ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`;
         if (type === "bool") return `<div class="form-group"><label class="check-row"><input type="checkbox" id="${id}" ${val ? "checked" : ""}> ${esc(label)}</label></div>`;
         if (type === "textarea") return `<div class="form-group"><label for="${id}">${esc(label)}</label><textarea id="${id}" rows="4">${esc(val)}</textarea></div>`;
         const v = type === "tags" ? (val || []).join(", ") : val;
-        return `<div class="form-group"><label for="${id}">${esc(label)}</label><input id="${id}" type="${type === "number" ? "number" : "text"}" value="${esc(v)}"></div>`;
+        const input = `<input id="${id}" type="${type === "number" ? "number" : "text"}" value="${esc(v)}">`;
+        if (UPLOADS[col]) return `<div class="form-group"><label for="${id}">${esc(label)}</label><div class="up-row">${input}<label class="admin-btn ghost upl">⬆ Upload<input type="file" hidden data-up="${col}" accept="${UPLOADS[col].accept}"></label></div></div>`;
+        return `<div class="form-group"><label for="${id}">${esc(label)}</label>${input}</div>`;
     }
     function readField([col, label, type, req]) {
         const el = $(`f_${col}`);
@@ -113,11 +163,11 @@
     let current = "projects";
 
     function renderTabs() {
-        $("tabs").innerHTML = [...Object.keys(TABLES), "settings"].map((k) =>
-            `<button type="button" data-tab="${k}" class="${k === current ? "active" : ""}">${k === "settings" ? "Site settings" : TABLES[k].label}</button>`).join("");
+        $("tabs").innerHTML = [...Object.keys(TABLES), "messages", "settings"].map((k) =>
+            `<button type="button" data-tab="${k}" class="${k === current ? "active" : ""}">${k === "settings" ? "Site settings" : k === "messages" ? `Messages${unread ? ` (${unread})` : ""}` : TABLES[k].label}</button>`).join("");
         $("tabs").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { current = b.dataset.tab; show(); }));
     }
-    function show() { renderTabs(); current === "settings" ? showSettings() : showList(); }
+    function show() { renderTabs(); current === "settings" ? showSettings() : current === "messages" ? showMessages() : showList(); }
 
     async function showList() {
         const cfg = TABLES[current];
@@ -144,6 +194,7 @@
         panel().innerHTML = `<h2>${row ? "Edit" : "Add"} ${esc(cfg.label.replace(/s$/, ""))}</h2><form id="itemForm">${cfg.fields.map((f) => fieldHtml(f, row ? row[f[0]] : defaults[f[0]])).join("")}
       <div class="form-actions"><button class="admin-btn" type="submit">Save</button><button class="admin-btn ghost" type="button" id="cancelBtn">Cancel</button></div></form>`;
         $("cancelBtn").addEventListener("click", showList);
+        bindUploads();
         if (current === "skills" && window.TechLogo) {
             const inp = $("f_title"), custom = $("f_logo_url"), box = document.createElement("div"); box.className = "logo-prev"; inp.parentElement.appendChild(box);
             let t; const show = () => {
@@ -166,12 +217,40 @@
         });
     }
 
+    let unread = 0;
+    async function showMessages() {
+        panel().innerHTML = "<p>Loading…</p>";
+        try {
+            const rows = await db("messages?select=*&order=created_at.desc&limit=200");
+            unread = rows.filter((r) => !r.is_read).length; renderTabs();
+            panel().innerHTML = `<div class="panel-top"><h2>Messages (${rows.length})</h2></div>` + (rows.length ? rows.map((r) =>
+                `<div class="row-item msg ${r.is_read ? "" : "unread"}"><div class="grow"><b>${esc(r.name)}</b> · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a><span class="badge">${esc(new Date(r.created_at).toLocaleString())}</span>${r.is_read ? "" : '<span class="badge">new</span>'}<div class="msgtext">${esc(r.message)}</div></div>
+        <div class="btns"><button class="admin-btn ghost" data-read="${r.id}" type="button">${r.is_read ? "Mark unread" : "Mark read"}</button><button class="admin-btn danger" data-del="${r.id}" type="button">Delete</button></div></div>`).join("")
+                : '<p class="hint">No messages yet.</p>');
+            panel().querySelectorAll("[data-read]").forEach((b) => b.addEventListener("click", () => guarded(b, async () => {
+                const row = rows.find((r) => r.id === b.dataset.read);
+                await db(`messages?id=eq.${row.id}`, { method: "PATCH", body: { is_read: !row.is_read }, prefer: "return=minimal" }); showMessages();
+            })));
+            panel().querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => {
+                if (!confirm("Delete this message?")) return;
+                guarded(b, async () => { await db(`messages?id=eq.${b.dataset.del}`, { method: "DELETE" }); toast("Deleted"); showMessages(); });
+            }));
+        } catch (e) { panel().innerHTML = `<p class="form-error">${esc(e.message)}</p>`; }
+    }
+    async function backup(btn) {
+        const names = ["site_settings", "projects", "skills", "achievements", "timeline", "messages"], out = { exported_at: new Date().toISOString() };
+        for (const n of names) out[n] = await db(`${n}?select=*`);
+        const url = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2)], { type: "application/json" }));
+        const link = Object.assign(document.createElement("a"), { href: url, download: `portfolio-backup-${new Date().toISOString().slice(0, 10)}.json` });
+        document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url); toast("Backup downloaded ✓");
+    }
     async function showSettings() {
         panel().innerHTML = "<p>Loading…</p>";
         try {
             const [s] = await db("site_settings?select=*&id=eq.1");
             panel().innerHTML = `<h2>Site settings</h2><form id="setForm">${SETTINGS.map((f) => fieldHtml(f, s ? s[f[0]] : "")).join("")}
-        <div class="form-actions"><button class="admin-btn" type="submit">Save settings</button></div></form>`;
+        <div class="form-actions"><button class="admin-btn" type="submit">Save settings</button><button class="admin-btn ghost" type="button" id="backupBtn">⬇ Download backup (JSON)</button></div></form>`;
+            bindUploads(); $("backupBtn").addEventListener("click", (e) => guarded(e.currentTarget, () => backup()));
             $("setForm").addEventListener("submit", (e) => {
                 e.preventDefault();
                 guarded(e.target.querySelector("button[type=submit]"), async () => {
@@ -189,8 +268,12 @@
         const isAdmin = await db("rpc/is_admin", { method: "POST", body: {} });
         if (isAdmin !== true) { await logout(); throw new Error("This account is not an admin."); }
         $("loginView").classList.add("is-hidden"); $("appView").classList.remove("is-hidden"); $("logoutBtn").classList.remove("is-hidden");
+        try { unread = (await db("messages?select=id&is_read=eq.false")).length; } catch (e) { /* ignore */ }
         show();
     }
+    let lastActive = Date.now();
+    ["click", "keydown", "pointermove"].forEach((ev) => addEventListener(ev, () => { lastActive = Date.now(); }, { passive: true }));
+    setInterval(() => { if (session && Date.now() - lastActive > 30 * 60 * 1000) { logout().then(() => toast("Logged out after 30 minutes of inactivity", true)); } }, 60000);
     async function logout() {
         try { if (session) await fetch(`${BASE}/auth/v1/logout`, { method: "POST", headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}` } }); } catch (e) { /* ignore */ }
         saveSession(null);
@@ -215,6 +298,9 @@
                 } catch (ex) { err.textContent = ex.message; err.classList.remove("is-hidden"); }
             });
         });
-        try { const s = JSON.parse(localStorage.getItem(SKEY) || "null"); if (s) { session = s; await enter(); } } catch (e) { saveSession(null); }
+        try {
+            try { localStorage.removeItem(SKEY); } catch (e) { /* old persistent login */ }
+            try { const s = JSON.parse(sessionStorage.getItem(SKEY) || "null"); if (s) { session = s; await enter(); } } catch (e) { saveSession(null); }
+        } catch (e) { saveSession(null); }
     });
 })();
