@@ -35,6 +35,18 @@
                 ["sort_order", "Order (1 = top = your latest / current, then 2, 3 ...)", "number"], ["published", "Published", "bool"],
             ],
         },
+        posts: {
+            label: "Blog", titleCol: "title", order: "created_at.desc",
+            fields: [
+                ["title", "Title", "text", true],
+                ["slug", "Link name (auto-made from the title if left empty, e.g. my-first-post)", "text"],
+                ["excerpt", "Short summary (shown on cards and in Google)", "textarea"],
+                ["cover_url", "Cover image (optional)", "url"],
+                ["tags", "Tags (comma separated)", "tags"],
+                ["content_md", "Article (Markdown)", "markdown"],
+                ["published", "Published (untick to keep it as a draft)", "bool"],
+            ],
+        },
         achievements: {
             label: "Achievements", titleCol: "title", order: "sort_order.asc,created_at.asc",
             fields: [
@@ -96,6 +108,7 @@
     /* ---------- file upload to the public "media" bucket ---------- */
     const UPLOADS = {
         image_url: { folder: "projects", accept: "image/jpeg,image/png,image/webp" },
+        cover_url: { folder: "blog", accept: "image/jpeg,image/png,image/webp" },
         photo_url: { folder: "profile", accept: "image/jpeg,image/png,image/webp" },
         logo_url: { folder: "logos", accept: "image/svg+xml,image/png,image/webp,image/jpeg" },
         resume_url: { folder: "resume", accept: "application/pdf" },
@@ -120,7 +133,19 @@
         if (!res.ok) { let m = await res.text(); try { m = JSON.parse(m).message || m; } catch (e) { /* ignore */ } throw new Error(m); }
         return `${BASE}/storage/v1/object/public/media/${path}`;
     }
+    function bindMdImage() {
+        panel().querySelectorAll("input[data-md]").forEach((inp) => inp.addEventListener("change", async () => {
+            const f = inp.files[0]; if (!f) return;
+            const label = inp.closest("label"); label.firstChild.textContent = "Uploading…";
+            try {
+                const url = await upload(f, "blog"), ta = $("f_content_md"), pos = ta.selectionStart ?? ta.value.length;
+                ta.value = `${ta.value.slice(0, pos)}\n\n![](${url})\n\n${ta.value.slice(pos)}`; toast("Image inserted ✓");
+            } catch (e) { toast(e.message, true); }
+            label.firstChild.textContent = "⬆ Insert image"; inp.value = "";
+        }));
+    }
     function bindUploads() {
+        bindMdImage();
         panel().querySelectorAll("input[data-up]").forEach((inp) => inp.addEventListener("change", async () => {
             const f = inp.files[0]; if (!f) return;
             const label = inp.closest("label"); label.firstChild.textContent = "Uploading…";
@@ -137,6 +162,9 @@
         const id = `f_${col}`;
         if (type === "select") return `<div class="form-group"><label for="${id}">${esc(label)}</label><select id="${id}">${opts.map((o) => `<option ${o === val ? "selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`;
         if (type === "bool") return `<div class="form-group"><label class="check-row"><input type="checkbox" id="${id}" ${val ? "checked" : ""}> ${esc(label)}</label></div>`;
+        if (type === "markdown") return `<div class="form-group"><label for="${id}">${esc(label)}</label><textarea id="${id}" rows="18" class="mono">${esc(val)}</textarea>
+      <div class="md-tools"><label class="admin-btn ghost upl">⬆ Insert image<input type="file" hidden data-md accept="image/jpeg,image/png,image/webp"></label>
+      <span class="hint"># Heading · **bold** · *italic* · - list · [text](link) · \`code\` · > quote</span></div></div>`;
         if (type === "textarea") return `<div class="form-group"><label for="${id}">${esc(label)}</label><textarea id="${id}" rows="4">${esc(val)}</textarea></div>`;
         const v = type === "tags" ? (val || []).join(", ") : val;
         const input = `<input id="${id}" type="${type === "number" ? "number" : "text"}" value="${esc(v)}">`;
@@ -175,7 +203,7 @@
         try {
             const rows = await db(`${current}?select=*&order=${cfg.order}`);
             panel().innerHTML = `<div class="panel-top"><h2>${cfg.label} (${rows.length})</h2><button class="admin-btn" id="addBtn" type="button">+ Add new</button></div>` +
-                (rows.length ? rows.map((r) => `<div class="row-item"><div class="grow">${esc(r[cfg.titleCol])}${r.published === false ? '<span class="badge">hidden</span>' : ""}${r.featured ? '<span class="badge">featured</span>' : ""}</div>
+                (rows.length ? rows.map((r) => `<div class="row-item"><div class="grow">${esc(r[cfg.titleCol])}${r.published === false ? `<span class="badge">${current === "posts" ? "draft" : "hidden"}</span>` : ""}${r.featured ? '<span class="badge">featured</span>' : ""}</div>
           <div class="btns"><button class="admin-btn ghost" data-edit="${r.id}" type="button">Edit</button><button class="admin-btn danger" data-del="${r.id}" type="button">Delete</button></div></div>`).join("")
                     : '<p class="hint">Nothing here yet. Click “Add new”.</p>');
             $("addBtn").addEventListener("click", () => showForm(null));
@@ -190,7 +218,7 @@
 
     function showForm(row) {
         const cfg = TABLES[current];
-        const defaults = { published: true, sort_order: 0, category: "Other" };
+        const defaults = { published: current !== "posts", sort_order: 0, category: "Other" };
         panel().innerHTML = `<h2>${row ? "Edit" : "Add"} ${esc(cfg.label.replace(/s$/, ""))}</h2><form id="itemForm">${cfg.fields.map((f) => fieldHtml(f, row ? row[f[0]] : defaults[f[0]])).join("")}
       <div class="form-actions"><button class="admin-btn" type="submit">Save</button><button class="admin-btn ghost" type="button" id="cancelBtn">Cancel</button></div></form>`;
         $("cancelBtn").addEventListener("click", showList);
@@ -210,6 +238,10 @@
             e.preventDefault();
             guarded(e.submitter || e.target.querySelector("button[type=submit]"), async () => {
                 const body = {}; cfg.fields.forEach((f) => { body[f[0]] = readField(f); });
+                if (current === "posts") {
+                    body.slug = (body.slug || body.title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || `post-${Date.now().toString(36)}`;
+                    if (body.published && !(row && row.published_at)) body.published_at = new Date().toISOString();
+                }
                 if (row) await db(`${current}?id=eq.${row.id}`, { method: "PATCH", body, prefer: "return=minimal" });
                 else await db(current, { method: "POST", body, prefer: "return=minimal" });
                 toast("Saved ✓"); showList();

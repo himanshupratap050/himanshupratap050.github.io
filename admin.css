@@ -480,3 +480,17 @@ a {
         flex: 1
     }
 }
+
+.form-group textarea.mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .9rem;
+    line-height: 1.6
+}
+
+.md-tools {
+    display: flex;
+    gap: .8rem;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: .5rem
+}

@@ -483,7 +483,8 @@ html:not(.js) .rv {
     translate: none
 }
 
-.project .thumb {
+.project .thumb,
+.post .thumb {
     aspect-ratio: 16/9;
     display: grid;
     place-items: center;
@@ -493,13 +494,15 @@ html:not(.js) .rv {
     overflow: hidden
 }
 
-.project .thumb img {
+.project .thumb img,
+.post .thumb img {
     width: 100%;
     height: 100%;
     object-fit: cover
 }
 
-.project .body {
+.project .body,
+.post .body {
     padding: 1.4rem
 }
 
@@ -514,14 +517,16 @@ html:not(.js) .rv {
 
 .project h3,
 .skill h3,
-.ach h3 {
+.ach h3,
+.post h3 {
     font-size: 1.3rem;
     margin-bottom: .5rem
 }
 
 .project p,
 .skill p,
-.ach p {
+.ach p,
+.post p {
     color: var(--muted);
     font-size: .95rem
 }
@@ -1025,7 +1030,8 @@ html:not(.js) .rv {
     object-fit: contain
 }
 
-.project .thumb b {
+.project .thumb b,
+.post .thumb b {
     font-family: "Space Grotesk", sans-serif;
     font-size: 3.2rem;
     background: var(--grad);
@@ -1104,6 +1110,150 @@ html:not(.js) .rv {
 .tl-more {
     text-align: center;
     margin-top: 1.4rem
+}
+
+/* blog */
+.post {
+    display: block;
+    overflow: hidden;
+    transition: transform .25s, border-color .25s
+}
+
+.post:hover {
+    transform: translateY(-4px)
+}
+
+.blog-wrap {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 110px 20px 60px;
+    min-height: 80vh
+}
+
+.blog-wrap.wide {
+    max-width: 1100px
+}
+
+.back {
+    display: inline-block;
+    margin-bottom: 1.4rem;
+    color: var(--accent);
+    font-weight: 600
+}
+
+.post-full h1 {
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    margin: .4rem 0 1rem
+}
+
+.cover {
+    width: 100%;
+    border-radius: var(--radius);
+    margin: 1.2rem 0;
+    border: 1px solid var(--border)
+}
+
+.prose {
+    font-size: 1.06rem;
+    line-height: 1.8
+}
+
+.prose>*+* {
+    margin-top: 1.1rem
+}
+
+.prose h2,
+.prose h3,
+.prose h4 {
+    font-family: "Space Grotesk", sans-serif;
+    margin-top: 2rem;
+    line-height: 1.25
+}
+
+.prose a {
+    color: var(--accent);
+    text-decoration: underline
+}
+
+.prose ul,
+.prose ol {
+    padding-left: 1.4rem
+}
+
+.prose ul {
+    list-style: disc
+}
+
+.prose ol {
+    list-style: decimal
+}
+
+.prose li {
+    margin: .3rem 0
+}
+
+.prose blockquote {
+    border-left: 3px solid var(--accent);
+    padding: .2rem 1rem;
+    color: var(--muted);
+    background: var(--surface);
+    border-radius: 0 12px 12px 0
+}
+
+.prose code {
+    background: var(--surface2);
+    padding: .1rem .4rem;
+    border-radius: 6px;
+    font-size: .92em
+}
+
+.prose pre {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+    overflow-x: auto
+}
+
+.prose pre code {
+    background: none;
+    padding: 0
+}
+
+.prose img {
+    max-width: 100%;
+    border-radius: 12px
+}
+
+.prose hr {
+    border: 0;
+    border-top: 1px solid var(--border)
+}
+
+.share {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .8rem;
+    align-items: center;
+    margin-top: 2.4rem;
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--border);
+    color: var(--muted)
+}
+
+.share a,
+.share button {
+    color: var(--accent);
+    font: inherit;
+    font-weight: 600;
+    background: none;
+    border: 0;
+    cursor: pointer
+}
+
+.share a:hover,
+.share button:hover {
+    text-decoration: underline
 }
 
 @media (prefers-reduced-motion:reduce) {

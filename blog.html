@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Blog | Himanshu Pratap</title>
+    <meta name="description" content="Articles and notes by Himanshu Pratap on web development, projects and learning.">
+    <meta property="og:title" content="Blog | Himanshu Pratap">
+    <meta property="og:type" content="website">
+    <meta name="theme-color" content="#090d0c">
+    <link rel="icon"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E⚡%3C/text%3E%3C/svg%3E">
+    <script>
+        try { var t = localStorage.getItem("theme"); document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "dark"); } catch (e) { }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="site.css">
+</head>
+
+<body>
+    <header class="nav">
+        <a class="brand" href="index.html"><span class="dot"></span><span>Himanshu</span></a>
+        <div class="nav-actions">
+            <a class="btn sm" href="index.html">Home</a>
+            <a class="btn sm" href="blog.html">All posts</a>
+            <button id="themeBtn" class="icon-btn" type="button" aria-label="Toggle light/dark theme"><i
+                    class="fa-solid fa-circle-half-stroke"></i></button>
+        </div>
+    </header>
+    <main class="blog-wrap" id="blogMain">
+        <p class="empty">Loading…</p>
+    </main>
+    <footer class="foot">
+        <p>© <span id="year"></span> Himanshu Pratap · <a href="index.html#contact">Get in touch</a></p>
+    </footer>
+    <script src="js/config.js"></script>
+    <script src="js/blog.js"></script>
+</body>
+
+</html>

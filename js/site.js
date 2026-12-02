@@ -20,14 +20,15 @@
   const CACHE = "portfolio_cache_v1";
   async function loadAll() {
     try {
-      const [s, skills, achievements, projects, timeline] = await Promise.all([
+      const [s, skills, achievements, projects, timeline, posts] = await Promise.all([
         api("site_settings?select=*&id=eq.1"),
         api("skills?select=*&order=sort_order.asc,created_at.asc"),
         api("achievements?select=*&order=sort_order.asc,created_at.asc"),
         api("projects?select=*&order=featured.desc,sort_order.asc,created_at.desc"),
         api("timeline?select=*&order=sort_order.asc,created_at.asc").catch(() => []), // site keeps working even before the table exists
+        api("posts?select=id,title,slug,excerpt,cover_url,tags,published_at&order=published_at.desc.nullslast&limit=3").catch(() => []),
       ]);
-      const data = { settings: s[0] || {}, skills, achievements, projects, timeline };
+      const data = { settings: s[0] || {}, skills, achievements, projects, timeline, posts };
       try { localStorage.setItem(CACHE, JSON.stringify(data)); } catch (e) { /* ignore */ }
       return data;
     } catch (err) {
@@ -104,6 +105,21 @@
   }
   const achCard = (a) =>
     `<div class="card ach rv"><div class="ico">${esc(a.icon || "🏆")}</div><div><h3>${esc(a.title)}</h3><p>${esc(a.description)}</p>${link(a.link_url, "View proof ↗")}</div></div>`;
+
+  const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "");
+  const postCard = (p) => {
+    const img = safeUrl(p.cover_url), tags = (p.tags || []).map((t) => `<span>${esc(t)}</span>`).join("");
+    return `<a class="card post rv" href="blog.html?p=${encodeURIComponent(p.slug)}"><div class="thumb">${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : `<b>${esc(initials(p.title))}</b>`}</div>
+      <div class="body"><div class="label">${esc(fmtDate(p.published_at))}</div><h3>${esc(p.title)}</h3><p>${esc(p.excerpt)}</p>${tags ? `<div class="chips">${tags}</div>` : ""}</div></a>`;
+  };
+  function renderBlog(items) {
+    if (!items || !items.length) {
+      $("blog").style.display = "none";
+      const a = document.querySelector('.links a[href="#blog"]'); if (a) a.style.display = "none";
+      return;
+    }
+    $("blogGrid").innerHTML = items.map(postCard).join("");
+  }
 
   const TL_LIMIT = 3;
   const tlItem = (t, i) =>
@@ -293,6 +309,7 @@
       renderSkills(data.skills);
       fill("achievementsGrid", data.achievements, achCard);
       renderTimeline(data.timeline || []);
+      renderBlog(data.posts || []);
       counters(data);
     }
     typewriter(); reveal(); tilt();
