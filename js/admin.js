@@ -226,19 +226,31 @@
             ]
         },
         site: {
-            label: "Settings", groups: [["", [
+            label: "General", groups: [["", [
                 C("default_theme", "Theme for first-time visitors", "select", ["dark", "light"]), C("show_particles", "Moving dots in the background", "bool"),
                 C("site_title", "Browser tab title (example: Your Name | Portfolio)"), C("site_description", "Search description (shown in Google)", "textarea"),
                 C("footer_title", "Footer heading (optional)"), C("footer_note", "Footer line (optional)"),
             ]]]
         },
     };
-    const TAB_ORDER = ["profile", "about", "sections", "projects", "skills", "timeline", "achievements", "posts", "contact", "messages", "site"];
+    const GROUPS = [
+        { id: "website", label: "Website", tabs: ["profile", "about", "contact"] },
+        { id: "content", label: "Content", tabs: ["projects", "skills", "timeline", "achievements", "posts"] },
+        { id: "messages", label: "Messages", tabs: ["messages"] },
+        { id: "settings", label: "Settings", tabs: ["sections", "site"] },
+    ];
+    const groupOf = (k) => GROUPS.find((g) => g.tabs.includes(k)), lastTab = {};
     const tabLabel = (k) => (PAGES[k] || TABLES[k] || { label: "Messages" }).label;
 
     function renderTabs() {
-        $("tabs").innerHTML = TAB_ORDER.map((k) => `<button type="button" data-tab="${k}" class="${k === current ? "active" : ""}">${tabLabel(k)}${k === "messages" && unread ? ` (${unread})` : ""}</button>`).join("");
-        $("tabs").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { if (!leaveOk()) return; current = b.dataset.tab; show(); }));
+        const g = groupOf(current); lastTab[g.id] = current;
+        $("tabs").innerHTML = GROUPS.map((x) => `<button type="button" data-group="${x.id}" class="${x === g ? "active" : ""}">${x.label}${x.id === "messages" && unread ? ` (${unread})` : ""}</button>`).join("");
+        $("tabs").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+            if (!leaveOk()) return; const t = GROUPS.find((x) => x.id === b.dataset.group); current = lastTab[t.id] || t.tabs[0]; show();
+        }));
+        const sub = $("subtabs");
+        sub.innerHTML = g.tabs.length > 1 ? g.tabs.map((k) => `<button type="button" data-tab="${k}" class="${k === current ? "active" : ""}">${tabLabel(k)}</button>`).join("") : "";
+        sub.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => { if (!leaveOk()) return; current = b.dataset.tab; show(); }));
     }
     function show() { dirty = false; renderTabs(); PAGES[current] ? showPage(current) : TABLES[current] ? showList() : showMessages(); }
 
@@ -357,13 +369,14 @@
     }
 
     let unread = 0;
+    const msgBody = (t) => { const m = /^Subject:[ \t]*(.*?)\n+([\s\S]*)$/.exec(t || ""); return m ? `<div class="msgsub">${esc(m[1])}</div><div class="msgtext">${esc(m[2].trim())}</div>` : `<div class="msgtext">${esc(t)}</div>`; };
     async function showMessages() {
         panel().innerHTML = "<p>Loading…</p>";
         try {
             const rows = await db("messages?select=*&order=created_at.desc&limit=200");
             unread = rows.filter((r) => !r.is_read).length; renderTabs();
             panel().innerHTML = `<div class="panel-top"><h2>Messages (${rows.length})</h2></div>` + (rows.length ? rows.map((r) =>
-                `<div class="row-item msg ${r.is_read ? "" : "unread"}"><div class="grow"><b>${esc(r.name)}</b> · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a><span class="badge">${esc(new Date(r.created_at).toLocaleString())}</span>${r.is_read ? "" : '<span class="badge">new</span>'}<div class="msgtext">${esc(r.message)}</div></div>
+                `<div class="row-item msg ${r.is_read ? "" : "unread"}"><div class="grow"><b>${esc(r.name)}</b> · <a href="mailto:${esc(r.email)}">${esc(r.email)}</a><span class="badge">${esc(new Date(r.created_at).toLocaleString())}</span>${r.is_read ? "" : '<span class="badge">new</span>'}${msgBody(r.message)}</div>
         <div class="btns"><button class="admin-btn ghost" data-read="${r.id}" type="button">${r.is_read ? "Mark unread" : "Mark read"}</button><button class="admin-btn danger" data-del="${r.id}" type="button">Delete</button></div></div>`).join("")
                 : '<p class="hint">No messages yet.</p>');
             panel().querySelectorAll("[data-read]").forEach((b) => b.addEventListener("click", () => guarded(b, async () => {

@@ -546,3 +546,57 @@ legend {
     flex-wrap: wrap;
     justify-content: flex-end
 }
+
+/* two-level navigation */
+.admin-tabs {
+    margin-bottom: .7rem
+}
+
+.admin-tabs button {
+    padding: .6rem 1.3rem;
+    font-size: .95rem
+}
+
+.admin-subtabs {
+    display: flex;
+    gap: .4rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem
+}
+
+.admin-subtabs:empty {
+    display: none
+}
+
+.admin-subtabs button {
+    padding: .3rem .85rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: .82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s
+}
+
+.admin-subtabs button:hover {
+    color: var(--text);
+    border-color: var(--accent)
+}
+
+.admin-subtabs button.active {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--surface2)
+}
+
+.msgsub {
+    font-weight: 600;
+    margin-top: .35rem
+}
+
+.msgsub+.msgtext {
+    margin-top: .15rem
+}
