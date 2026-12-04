@@ -20,15 +20,16 @@
   const CACHE = "portfolio_cache_v1";
   async function loadAll() {
     try {
-      const [s, skills, achievements, projects, timeline, posts] = await Promise.all([
+      const [s, skills, achievements, projects, timeline, posts, cfg] = await Promise.all([
         api("site_settings?select=*&id=eq.1"),
         api("skills?select=*&order=sort_order.asc,created_at.asc"),
         api("achievements?select=*&order=sort_order.asc,created_at.asc"),
         api("projects?select=*&order=featured.desc,sort_order.asc,created_at.desc"),
         api("timeline?select=*&order=sort_order.asc,created_at.asc").catch(() => []), // site keeps working even before the table exists
         api("posts?select=id,title,slug,excerpt,cover_url,tags,published_at&order=published_at.desc.nullslast&limit=3").catch(() => []),
+        api("site_config?select=data&id=eq.1").catch(() => []),
       ]);
-      const data = { settings: s[0] || {}, skills, achievements, projects, timeline, posts };
+      const data = { settings: s[0] || {}, skills, achievements, projects, timeline, posts, config: (cfg[0] && cfg[0].data) || {} };
       try { localStorage.setItem(CACHE, JSON.stringify(data)); } catch (e) { /* ignore */ }
       return data;
     } catch (err) {
@@ -119,6 +120,35 @@
       return;
     }
     $("blogGrid").innerHTML = items.map(postCard).join("");
+  }
+
+  /* ---------- admin-controlled settings (site_config) ---------- */
+  function applyConfig(c) {
+    if (!c) return;
+    ["about", "skills", "projects", "achievements", "journey", "blog", "contact"].forEach((k) => {
+      const sec = $(k); if (!sec) return;
+      if (c[`show_${k}`] === false) { sec.style.display = "none"; const a = document.querySelector(`.links a[href="#${k}"]`); if (a) a.style.display = "none"; return; }
+      const tag = sec.querySelector(".tag"), h2 = sec.querySelector("h2"), lab = (c[`label_${k}`] || "").trim(), ttl = (c[`title_${k}`] || "").trim();
+      if (lab && tag) tag.textContent = lab;
+      if (ttl && h2) { const w = ttl.split(/\s+/), last = w.pop(); h2.innerHTML = `${esc(w.join(" "))} <span class="grad">${esc(last)}</span>`; }
+    });
+    const eye = document.querySelector(".eyebrow"); if (c.greeting && eye) eye.textContent = `👋 ${c.greeting}`;
+    if (c.show_stats === false) { const st = document.querySelector(".stats"); if (st) st.style.display = "none"; }
+    if (c.contact_text) { const l = document.querySelector("#contact .lead"); if (l) l.textContent = c.contact_text; }
+    if (c.show_form === false) { const f = $("contactForm"); if (f) f.style.display = "none"; const g = document.querySelector("#contact .contact"); if (g) g.style.gridTemplateColumns = "1fr"; }
+    [["instagram_url", "fa-brands fa-instagram", "Instagram"], ["twitter_url", "fa-brands fa-x-twitter", "X"], ["youtube_url", "fa-brands fa-youtube", "YouTube"]].forEach(([k, ic, label]) => {
+      const u = safeUrl(c[k]); if (!u) return;
+      const a = document.createElement("a"); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer"; a.setAttribute("aria-label", label);
+      a.innerHTML = `<i class="${ic}"></i>`; document.querySelector(".socials").appendChild(a);
+    });
+    if (c.site_title) document.title = c.site_title;
+    if (c.site_description) { const m = document.querySelector('meta[name="description"]'); if (m) m.content = c.site_description; }
+    if (c.footer_title) { const f = $("footTitle"); f.textContent = c.footer_title; f.hidden = false; }
+    if (c.footer_note) { const f = $("footNote"); f.textContent = c.footer_note; f.hidden = false; }
+    if (c.show_particles === false) { particlesOn = false; const b = $("bg"); if (b) b.style.display = "none"; }
+    let saved = null; try { saved = localStorage.getItem("theme"); } catch (e) { /* ignore */ }
+    try { localStorage.setItem("default_theme", c.default_theme === "light" ? "light" : "dark"); } catch (e) { /* ignore */ }
+    if (!saved && c.default_theme === "light") { document.documentElement.setAttribute("data-theme", "light"); readAccent(); }
   }
 
   const TL_LIMIT = 3;
@@ -235,7 +265,8 @@
     addEventListener("scroll", () => { const h = document.documentElement; bar.style.width = `${(h.scrollTop / Math.max(h.scrollHeight - h.clientHeight, 1)) * 100}%`; }, { passive: true });
     if (finePointer && !reduced) { let raf; addEventListener("pointermove", (e) => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { const g = $("glow"); g.style.setProperty("--mx", `${e.clientX}px`); g.style.setProperty("--my", `${e.clientY}px`); }); }); }
   }
-  let accent = "#34d399";
+  let accent = "#34d399", particlesOn = true;
+  const readAccent = () => { accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || accent; };
   function theme() {
     const root = document.documentElement, read = () => { accent = getComputedStyle(root).getPropertyValue("--accent").trim() || accent; };
     read();
@@ -254,6 +285,7 @@
     };
     resize(); addEventListener("resize", resize);
     (function frame() {
+      if (!particlesOn) return;
       if (!document.hidden) {
         x.clearRect(0, 0, w, h); x.fillStyle = x.strokeStyle = accent;
         pts.forEach((p, i) => {
@@ -305,6 +337,7 @@
       ["projectsGrid", "skillsGrid", "achievementsGrid"].forEach((id) => { $(id).innerHTML = '<p class="empty">Content could not be loaded right now. Please refresh in a moment.</p>'; });
     } else {
       renderSettings(data.settings);
+      applyConfig(data.config);
       fill("projectsGrid", data.projects, projectCard); hydrate($("projectsGrid"));
       renderSkills(data.skills);
       fill("achievementsGrid", data.achievements, achCard);

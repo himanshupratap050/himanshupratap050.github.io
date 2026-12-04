@@ -494,3 +494,55 @@ a {
     flex-wrap: wrap;
     margin-top: .5rem
 }
+
+/* admin v2: grouped settings pages, small buttons, upload preview */
+fieldset {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1rem 1rem .3rem;
+    margin-bottom: 1.1rem
+}
+
+legend {
+    padding: 0 .5rem;
+    font-weight: 600;
+    color: var(--accent);
+    font-size: .9rem
+}
+
+.divider {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 1.8rem 0
+}
+
+.admin-card h3 {
+    font-size: 1.1rem;
+    margin-bottom: .4rem
+}
+
+.admin-btn.sm {
+    padding: .3rem .75rem;
+    font-size: .8rem
+}
+
+.admin-btn:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+    transform: none
+}
+
+.up-prev {
+    max-height: 120px;
+    max-width: 100%;
+    margin-top: .6rem;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: #fff;
+    object-fit: contain
+}
+
+.row-item .btns {
+    flex-wrap: wrap;
+    justify-content: flex-end
+}

@@ -1256,6 +1256,16 @@ html:not(.js) .rv {
     text-decoration: underline
 }
 
+.foot-title {
+    font-size: 1.5rem;
+    color: var(--text);
+    margin-bottom: .3rem
+}
+
+.foot-note {
+    margin-bottom: 1rem
+}
+
 @media (prefers-reduced-motion:reduce) {
 
     *,
